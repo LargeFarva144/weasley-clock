@@ -1,9 +1,14 @@
 import time
+import logging
 from adafruit_servokit import ServoKit
 from gpiozero import DigitalInputDevice
 
+logger = logging.getLogger(__name__)
 
 class DutyCycleFeedback:
+    """
+    Feedback controller to calculate angle position from feedback pin duty cycle.
+    """
     def __init__(self, gpio_pin: int):
         self.gpio = gpio_pin
         self.sensor = DigitalInputDevice(self.gpio)
@@ -60,6 +65,7 @@ class ClockHandController:
         min_throttle: float = 0.052,
         max_throttle: float = 0.06,
     ):
+        self.channel = servo_channel
         self.servo = servo_kit.continuous_servo[servo_channel]
         self.feedback = DutyCycleFeedback(gpio_pin=feedback_gpio_pin)
         self.positive_increases_angle = positive_increases_angle
@@ -82,6 +88,7 @@ class ClockHandController:
         Sets servo to desired throttle value.
         """
         self.servo.throttle = throttle
+        logger.debug("Moving servo on channel %i to target throttle: %.3f...", self.channel, throttle)
 
     def motor_position_control(
             self,
@@ -95,26 +102,26 @@ class ClockHandController:
         target_angle_degrees = target_angle_degrees % 360.0
         t_start = time.time()
 
-        print(f"Moving servo to target angle: {target_angle_degrees:.1f} degrees...")
+        logger.debug("Moving servo on channel %i to target angle: %.1f°...", self.channel, target_angle_degrees)
 
         while True:
             try:
                 current_angle_degrees = self.feedback.get_angle_degrees()
             except RuntimeError as e:
                 self.servo.throttle = 0.0
-                print(f"Error reading position: {e}")
+                logger.error("Error reading position: %s", e)
                 break
 
             error = self._get_shortest_path_error(target_angle_degrees, current_angle_degrees)
 
             if abs(error) <= tolerance_degrees:
                 self.servo.throttle = 0.0
-                print("Target reached!")
+                logger.debug("Target reached!")
                 break
 
             if (time.time() - t_start) > timeout_sec:
                 self.servo.throttle = 0.0
-                print("Timeout reached.")
+                logger.debug("Timeout reached.")
                 break
 
             calculated_speed = abs(error) * self.kp
@@ -125,39 +132,3 @@ class ClockHandController:
 
             self.servo.throttle = speed
             time.sleep(0.050)
-
-if __name__ == "__main__":
-    kit = ServoKit(channels=16)
-
-    hand_0 = ClockHandController(
-        servo_kit=kit,
-        servo_channel=0,
-        feedback_gpio_pin=4,
-        kp=0.001
-    )
-
-    hand_1 = ClockHandController(
-        servo_kit=kit,
-        servo_channel=1,
-        feedback_gpio_pin=17,
-        kp=0.001
-    )
-
-    hand_2 = ClockHandController(
-        servo_kit=kit,
-        servo_channel=2,
-        feedback_gpio_pin=18,
-        kp=0.001
-    )
-
-    print("Starting position test...")
-    hand_0.motor_position_control(target_angle_degrees=90)
-    hand_1.motor_position_control(target_angle_degrees=180)
-    hand_2.motor_position_control(target_angle_degrees=270)
-    hand_0.motor_position_control(target_angle_degrees=180)
-    hand_1.motor_position_control(target_angle_degrees=45)
-    hand_2.motor_position_control(target_angle_degrees=135)
-    hand_0.motor_position_control(target_angle_degrees=0)
-    hand_1.motor_position_control(target_angle_degrees=0)
-    hand_2.motor_position_control(target_angle_degrees=0)
-    print("Test complete.")

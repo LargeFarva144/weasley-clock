@@ -1,10 +1,12 @@
-import time
+import logging
 import queue
 import threading
 from typing import Dict, Optional
 from adafruit_servokit import ServoKit
 
 from clock_engine.servo_control import ClockHandController
+
+logger = logging.getLogger(__name__)
 
 class ClockManager:
     """
@@ -46,7 +48,7 @@ class ClockManager:
         )
         self.threads[hand_id] = worker
         worker.start()
-        print(f"Registered and started thread for hand: '{hand_id}'")
+        logger.info("Registered and started thread for hand: '%s'", hand_id)
 
     def _hand_worker_loop(self, hand_id: str):
         """Worker loop executing sequentially queued targets for a single hand."""
@@ -141,7 +143,7 @@ class ClockManager:
             try:
                 return self.hands[hand_id].feedback.get_angle_degrees()
             except Exception as e:
-                print(f"[{hand_id}] Error reading angle: {e}")
+                logger.error("[%s] Error reading angle: %s", hand_id, e)
                 return None
         return None
 
@@ -149,7 +151,8 @@ class ClockManager:
         """
         Gracefully stops all worker threads and releases GPIO resources.
         """
-        print("Shutting down ClockManager...")
+        logger.info("Shutting down ClockManager...")
+        self.stop_all_hands()
         self.running = False
 
         for hand_id, q in self.queues.items():
@@ -161,4 +164,4 @@ class ClockManager:
         for hand_id, controller in self.hands.items():
             controller.feedback.cleanup()
 
-        print("ClockManager shutdown complete.")
+        logger.info("ClockManager shutdown complete.")

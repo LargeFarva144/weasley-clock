@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weasley Clock Control</title>
+</head>
+<body>
+  <h1>Weasley Clock UI Test</h1>
+  <p>Location: <strong id="location">...</strong></p>
+  <p>Cabinet Lights: <strong id="lights">...</strong></p>
+
+  <button type="button" onclick="setLocation('Home')">Set Home</button>
+  <button type="button" onclick="setLocation('Work')">Set Work</button>
+  <button type="button" onclick="toggleLights()">Toggle Lights</button>
+
+  <script>
+    let currentLights = false;
+
+    async function refreshStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      currentLights = Boolean(data.cabinet_lights);
+      document.getElementById("location").textContent = data.location;
+      document.getElementById("lights").textContent = currentLights ? "On" : "Off";
+    }
+
+    async function setLocation(location) {
+      await fetch("/api/test-toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ location })
+      });
+      await refreshStatus();
+    }
+
+    async function toggleLights() {
+      await fetch("/api/test-toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cabinet_lights: !currentLights })
+      });
+      await refreshStatus();
+    }
+
+    refreshStatus();
+  </script>
+</body>
+</html>
