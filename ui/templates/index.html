@@ -7,40 +7,66 @@
 </head>
 <body>
   <h1>Weasley Clock UI Test</h1>
-  <p>Location: <strong id="location">...</strong></p>
-  <p>Cabinet Lights: <strong id="lights">...</strong></p>
+  <p>Last Hand Move: <strong id="hand-status">None</strong></p>
 
-  <button type="button" onclick="setLocation('Home')">Set Home</button>
-  <button type="button" onclick="setLocation('Work')">Set Work</button>
-  <button type="button" onclick="toggleLights()">Toggle Lights</button>
+  <button type="button" onclick="setHandZeroAngle(0)">Hand 0 to 0°</button>
+  <button type="button" id="toggle-hand-zero-btn" onclick="toggleHandZero()">
+    Toggle Hand 0 (0° / 180°)
+  </button>
 
   <script>
-    let currentLights = false;
+    let handZeroAngle = null;
+
+    function updateToggleLabel() {
+      const btn = document.getElementById("toggle-hand-zero-btn");
+      if (handZeroAngle === 180) {
+        btn.textContent = "Toggle Hand 0 (Move to 0°)";
+      } else if (handZeroAngle === 0) {
+        btn.textContent = "Toggle Hand 0 (Move to 180°)";
+      } else {
+        btn.textContent = "Toggle Hand 0 (0° / 180°)";
+      }
+    }
 
     async function refreshStatus() {
       const res = await fetch("/api/status");
       const data = await res.json();
-      currentLights = Boolean(data.cabinet_lights);
-      document.getElementById("location").textContent = data.location;
-      document.getElementById("lights").textContent = currentLights ? "On" : "Off";
+
+      if (data.last_hand_id !== null && data.last_hand_id !== undefined) {
+        document.getElementById("hand-status").textContent =
+          `Hand ${data.last_hand_id} to ${data.last_target_angle}°`;
+        if (String(data.last_hand_id) === "hand_0") {
+          handZeroAngle = Number(data.last_target_angle);
+        }
+      } else {
+        document.getElementById("hand-status").textContent = "None";
+      }
+
+      updateToggleLabel();
     }
 
-    async function setLocation(location) {
-      await fetch("/api/test-toggle", {
+    async function setHandZeroAngle(targetAngle) {
+      const res = await fetch("/api/hand", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ location })
+        body: JSON.stringify({
+          hand_id: "hand_0",
+          target_angle: targetAngle,
+          override_pending: true
+        })
       });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        alert(data.error || "Failed to move hand");
+        return;
+      }
+      handZeroAngle = targetAngle;
       await refreshStatus();
     }
 
-    async function toggleLights() {
-      await fetch("/api/test-toggle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cabinet_lights: !currentLights })
-      });
-      await refreshStatus();
+    async function toggleHandZero() {
+      const nextAngle = handZeroAngle === 180 ? 0 : 180;
+      await setHandZeroAngle(nextAngle);
     }
 
     refreshStatus();

@@ -101,8 +101,8 @@ def on_message(client, userdata, msg):
     except Exception as e:
         logger.error("Error processing MQTT message: %s", e)
 
-def main():
-    """Main function."""
+def build_clock_system():
+    """Initialize config, ClockManager, registered hands, and MQTT client."""
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         config = json.load(f)
 
@@ -113,17 +113,21 @@ def main():
 
     location_angles = config.get("locations", {})
     hands_config = {hand["hand_id"]: hand for hand in config.get("hands", [])}
-    user_to_hand_id = {hand["ha_user"]: hand["hand_id"] for hand in config.get("hands", []) if "ha_user" in hand}
+    user_to_hand_id = {
+        hand["ha_user"]: hand["hand_id"]
+        for hand in config.get("hands", [])
+        if "ha_user" in hand
+    }
 
     manager = ClockManager()
 
     for hand_id, hand_info in hands_config.items():
         logger.info(
             "Registering '%s' (%s) on channel %i, GPIO %i...",
-            hand_info['name'],
+            hand_info["name"],
             hand_id,
-            hand_info['servo_channel'],
-            hand_info['feedback_gpio']
+            hand_info["servo_channel"],
+            hand_info["feedback_gpio"],
         )
         manager.register_hand(
             hand_id=hand_id,
@@ -148,6 +152,23 @@ def main():
     client.on_connect = on_connect
     client.on_message = on_message
 
+    return {
+        "config": config,
+        "mqtt_broker": mqtt_broker,
+        "mqtt_port": mqtt_port,
+        "manager": manager,
+        "client": client,
+        "app_context": app_context,
+    }
+
+
+def run_clock_daemon(system):
+    """Run the MQTT loop until interrupted and shut down cleanly."""
+    client = system["client"]
+    manager = system["manager"]
+    mqtt_broker = system["mqtt_broker"]
+    mqtt_port = system["mqtt_port"]
+
     try:
         logger.info("Connecting to MQTT broker at %s:%s...", mqtt_broker, mqtt_port)
         client.connect(mqtt_broker, mqtt_port, 60)
@@ -157,6 +178,32 @@ def main():
     finally:
         client.disconnect()
         manager.shutdown()
+
+def start_clock_background(system):
+    """Connect MQTT and run its network loop in a background thread."""
+    client = system["client"]
+    manager = system["manager"]
+    mqtt_broker = system["mqtt_broker"]
+    mqtt_port = system["mqtt_port"]
+
+    client.connect(mqtt_broker, mqtt_port, 60)
+    client.loop_start()  # Runs MQTT network & callbacks in a background thread
+    return manager, client
+
+
+def stop_clock_background(system):
+    """Stop the MQTT background thread, disconnect, and shut down ClockManager."""
+    client = system["client"]
+    manager = system["manager"]
+
+    client.loop_stop()
+    client.disconnect()
+    manager.shutdown()
+
+def main():
+    """Main CLI entry point."""
+    system = build_clock_system()
+    run_clock_daemon(system)
 
 
 if __name__ == "__main__":
