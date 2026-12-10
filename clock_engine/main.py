@@ -78,8 +78,9 @@ def on_message(client, userdata, msg):
 
         hand_info = hands_config[hand_id]
         base_angle = location_angles[location_name]
-        offset = hand_info.get("angle_offset", 0.0)
-        target_angle = (base_angle + offset) % 360.0
+        zero_offset = hand_info.get("zero_offset", 0.0)
+        overlap_offset = hand_info.get("angle_offset", 0.0)
+        target_angle = (base_angle + zero_offset + overlap_offset) % 360.0
 
         current_angle = manager.get_current_angle(hand_id)
 
@@ -93,7 +94,7 @@ def on_message(client, userdata, msg):
                 hand_id,
                 location_name,
                 base_angle,
-                offset,
+                overlap_offset,
                 target_angle
             )
             manager.set_hand_angle(hand_id, target_angle)

@@ -25,6 +25,7 @@
             "ha_user": "anne",
             "servo_channel": 0,
             "feedback_gpio": 4,
+            "zero_offset": 0.0,
             "angle_offset": 2.3,
             "name": "Anne"
         },
@@ -33,6 +34,7 @@
             "ha_user": "nick",
             "servo_channel": 1,
             "feedback_gpio": 17,
+            "zero_offset": 0.0,
             "angle_offset": 6.9,
             "name": "Nick"
         },
@@ -41,6 +43,7 @@
             "ha_user": "ethan",
             "servo_channel": 2,
             "feedback_gpio": 18,
+            "zero_offset": 0.0,
             "angle_offset": 11.5,
             "name": "Ethan"
         },
@@ -49,6 +52,7 @@
             "ha_user": "hannah",
             "servo_channel": 3,
             "feedback_gpio": 27,
+            "zero_offset": 0.0,
             "angle_offset": 16.1,
             "name": "Hannah"
         },
@@ -57,6 +61,7 @@
             "ha_user": "cami",
             "servo_channel": 4,
             "feedback_gpio": 22,
+            "zero_offset": 0.0,
             "angle_offset": 20.7,
             "name": "Cami"
         },
@@ -65,6 +70,7 @@
             "ha_user": "none",
             "servo_channel": 5,
             "feedback_gpio": 23,
+            "zero_offset": 0.0,
             "angle_offset": 25.3,
             "name": "none"
         }
