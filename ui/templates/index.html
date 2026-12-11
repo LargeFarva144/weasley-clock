@@ -11,7 +11,7 @@
 
   <button type="button" onclick="setHandZeroAngle(0)">Hand 0 to 0°</button>
   <button type="button" id="toggle-hand-zero-btn" onclick="toggleHandZero()">
-    Toggle Hand 0 (0° / 180°)
+    Toggle Hand 0 (90° / 270°)
   </button>
 
   <script>
@@ -19,12 +19,12 @@
 
     function updateToggleLabel() {
       const btn = document.getElementById("toggle-hand-zero-btn");
-      if (handZeroAngle === 180) {
-        btn.textContent = "Toggle Hand 0 (Move to 0°)";
-      } else if (handZeroAngle === 0) {
-        btn.textContent = "Toggle Hand 0 (Move to 180°)";
+      if (handZeroAngle === 270) {
+        btn.textContent = "Toggle Hand 0 (Move to 90°)";
+      } else if (handZeroAngle === 90) {
+        btn.textContent = "Toggle Hand 0 (Move to 270°)";
       } else {
-        btn.textContent = "Toggle Hand 0 (0° / 180°)";
+        btn.textContent = "Toggle Hand 0 (90° / 270°)";
       }
     }
 
@@ -65,7 +65,7 @@
     }
 
     async function toggleHandZero() {
-      const nextAngle = handZeroAngle === 180 ? 0 : 180;
+      const nextAngle = handZeroAngle === 90 ? 270 : 90;
       await setHandZeroAngle(nextAngle);
     }
 
