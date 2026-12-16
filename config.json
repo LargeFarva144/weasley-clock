@@ -1,0 +1,79 @@
+{
+    "mqtt": {
+        "broker": "127.0.0.1",
+        "port": 1883,
+        "user": "weasley_clock",
+        "password": "alohamora"
+    },
+    "locations": {
+        "dentist": 0.0,
+        "home": 27.7,
+        "school": 55.4,
+        "garden": 83.1,
+        "work": 110.8,
+        "forest": 138.5,
+        "holidays": 166.2,
+        "bed": 193.9,
+        "tailor": 221.6,
+        "mortal_peril": 249.3,
+        "quidditch": 277.0,
+        "lost": 304.7,
+        "prison": 332.4
+    },
+    "hands": [
+        {
+            "hand_id": "hand_0",
+            "ha_user": "cami",
+            "servo_channel": 0,
+            "feedback_gpio": 4,
+            "zero_offset": 194.0,
+            "angle_offset": 2.3,
+            "name": "Camille"
+        },
+        {
+            "hand_id": "hand_1",
+            "ha_user": "hannah",
+            "servo_channel": 1,
+            "feedback_gpio": 17,
+            "zero_offset": 161.0,
+            "angle_offset": 6.9,
+            "name": "Hannah"
+        },
+        {
+            "hand_id": "hand_2",
+            "ha_user": "chris",
+            "servo_channel": 2,
+            "feedback_gpio": 18,
+            "zero_offset": 334.0,
+            "angle_offset": 11.5,
+            "name": "Chris"
+        },
+        {
+            "hand_id": "hand_3",
+            "ha_user": "ethan",
+            "servo_channel": 3,
+            "feedback_gpio": 27,
+            "zero_offset": 333.0,
+            "angle_offset": 16.1,
+            "name": "Ethan"
+        },
+        {
+            "hand_id": "hand_4",
+            "ha_user": "nick",
+            "servo_channel": 4,
+            "feedback_gpio": 22,
+            "zero_offset": 176.0,
+            "angle_offset": 20.7,
+            "name": "Nick"
+        },
+        {
+            "hand_id": "hand_5",
+            "ha_user": "anne",
+            "servo_channel": 5,
+            "feedback_gpio": 23,
+            "zero_offset": 158.0,
+            "angle_offset": 25.3,
+            "name": "Anne"
+        }
+    ]
+}

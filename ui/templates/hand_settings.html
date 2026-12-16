@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ hand.name }} — Hand Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <nav class="top-nav" aria-label="Breadcrumb">
+      <a class="back-link" href="{{ url_for('index') }}">&larr; All Clock Hands</a>
+      <span class="hand-badge">{{ hand.hand_id }}</span>
+    </nav>
+
+    <header class="hero-header">
+      <p class="hero-eyebrow">Hand Settings &amp; Calibration</p>
+      <h1 class="hero-title">{{ hand.name }}</h1>
+      <p class="hero-subtitle">
+        Adjust the offset until the hand points straight up at 12 o'clock.
+        Each change saves to <code>config.json</code> and re-commands 0°.
+      </p>
+      <div class="celestial-divider" aria-hidden="true">&#10022;</div>
+    </header>
+
+    <section class="panel" aria-labelledby="calibration-heading">
+      <h2 class="section-heading" id="calibration-heading">Alignment Controls</h2>
+      <p class="section-caption">
+        Channel {{ hand.servo_channel }} &middot; GPIO {{ hand.feedback_gpio }} &middot;
+        Tracker: {{ hand.ha_user or "—" }} &middot;
+        Overlap Offset: {{ "%+.1f°"|format(hand.get("angle_offset", 0.0)|float) }}
+      </p>
+
+      <div class="calibration-readout">
+        <div class="readout-box">
+          <span class="readout-label">Zero Offset</span>
+          <span class="readout-number" id="offset-display">
+            {{ "%.2f°"|format((hand.get("zero_offset", 0.0)|float) % 360.0) }}
+          </span>
+        </div>
+        <div class="readout-box">
+          <span class="readout-label">Physical 0° Target</span>
+          <span class="readout-number" id="physical-display">
+            {{ "%.2f°"|format((0.0 + hand.get("zero_offset", 0.0)|float) % 360.0) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="feedback-banner" id="calibration-status" role="status">
+        Commanding {{ hand.name }} to 0°…
+      </div>
+
+      <p class="nudge-group-label">Nudge Counter-Clockwise (Decrease Offset)</p>
+      <div class="nudge-grid">
+        <button class="btn btn-nudge" type="button" onclick="nudgeOffset(-5)">-5°</button>
+        <button class="btn btn-nudge" type="button" onclick="nudgeOffset(-1)">-1°</button>
+        <button class="btn btn-nudge" type="button" onclick="nudgeOffset(-0.5)">-0.5°</button>
+      </div>
+
+      <p class="nudge-group-label">Nudge Clockwise (Increase Offset)</p>
+      <div class="nudge-grid">
+        <button class="btn btn-nudge" type="button" onclick="nudgeOffset(0.5)">+0.5°</button>
+        <button class="btn btn-nudge" type="button" onclick="nudgeOffset(1)">+1°</button>
+        <button class="btn btn-nudge" type="button" onclick="nudgeOffset(5)">+5°</button>
+      </div>
+
+      <form class="manual-form" onsubmit="submitManualOffset(event)">
+        <label class="nudge-group-label" for="offset-input">
+          Exact Zero Offset ({{ zero_offset_min|int }}° to {{ zero_offset_max|int }}°)
+        </label>
+        <div class="manual-form-row">
+          <input
+            class="number-input"
+            id="offset-input"
+            name="zero_offset"
+            type="number"
+            step="0.1"
+            min="{{ zero_offset_min }}"
+            max="{{ zero_offset_max }}"
+            value="{{ '%.2f'|format((hand.get('zero_offset', 0.0)|float) % 360.0) }}"
+            required
+          >
+          <button class="btn btn-primary" type="submit">Save &amp; Move to 0°</button>
+        </div>
+        <p class="helper-note">Enter any angle from {{ zero_offset_min|int }}° to {{ zero_offset_max|int }}° (values wrap around 360°).</p>
+      </form>
+
+      <div class="btn-row" style="margin-top: 14px;">
+        <button class="btn btn-secondary" type="button" onclick="homeToZero()">
+          Re-Home to 0°
+        </button>
+        <button class="btn btn-secondary" type="button" onclick="applyZeroOffset(0)">
+          Reset Offset to 0°
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const HAND_ID = {{ hand.hand_id | tojson }};
+    const HAND_NAME = {{ hand.name | tojson }};
+
+    function roundOffset(val) {
+      return Math.round(val * 100) / 100;
+    }
+
+    function normalizeOffset(val) {
+      const rounded = roundOffset(((val % 360) + 360) % 360);
+      return rounded >= 360 ? 0 : rounded;
+    }
+
+    let currentOffset = normalizeOffset(Number({{ hand.get("zero_offset", 0.0) | tojson }}));
+    let requestChain = Promise.resolve();
+
+    function formatDegrees(val) {
+      return `${normalizeOffset(val).toFixed(2)}°`;
+    }
+
+    function computePhysicalZero(offset) {
+      return normalizeOffset(offset);
+    }
+
+    function renderReadout(offset) {
+      const normalized = normalizeOffset(offset);
+      document.getElementById("offset-display").textContent = formatDegrees(normalized);
+      document.getElementById("physical-display").textContent = `${computePhysicalZero(normalized).toFixed(2)}°`;
+      document.getElementById("offset-input").value = normalized.toFixed(2);
+    }
+
+    function setBanner(message, variant = "info") {
+      const banner = document.getElementById("calibration-status");
+      banner.textContent = message;
+      banner.className = "feedback-banner";
+      if (variant === "success") {
+        banner.classList.add("is-success");
+      } else if (variant === "error") {
+        banner.classList.add("is-error");
+      }
+    }
+
+    function enqueueTask(task) {
+      requestChain = requestChain.then(task, task);
+      return requestChain;
+    }
+
+    function homeToZero() {
+      setBanner(`Commanding ${HAND_NAME} to 0° (offset ${formatDegrees(currentOffset)})…`);
+      return enqueueTask(async () => {
+        try {
+          const res = await fetch(`/api/hands/${encodeURIComponent(HAND_ID)}/home`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            setBanner(data.error || "Failed to home hand to 0°.", "error");
+            return;
+          }
+          currentOffset = normalizeOffset(Number(data.hand.zero_offset));
+          renderReadout(currentOffset);
+          setBanner(
+            `${HAND_NAME} moved to 0° (physical target ${Number(data.target_angle).toFixed(2)}°).`,
+            "success"
+          );
+        } catch (err) {
+          setBanner("Unable to reach server while homing hand.", "error");
+        }
+      });
+    }
+
+    function applyZeroOffset(nextValue) {
+      const parsed = Number(nextValue);
+      if (!Number.isFinite(parsed)) {
+        setBanner("Please enter a valid numeric zero offset.", "error");
+        return Promise.resolve();
+      }
+
+      const normalized = normalizeOffset(parsed);
+      currentOffset = normalized;
+      renderReadout(normalized);
+      setBanner(`Saving offset ${formatDegrees(normalized)} and moving ${HAND_NAME} to 0°…`);
+
+      return enqueueTask(async () => {
+        try {
+          const res = await fetch(`/api/hands/${encodeURIComponent(HAND_ID)}/zero_offset`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ zero_offset: normalized })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            setBanner(data.error || "Failed to save zero offset.", "error");
+            return;
+          }
+          currentOffset = normalizeOffset(Number(data.hand.zero_offset));
+          renderReadout(currentOffset);
+          setBanner(
+            `Saved ${formatDegrees(currentOffset)} — commanded ${HAND_NAME} to physical ${Number(data.target_angle).toFixed(2)}°.`,
+            "success"
+          );
+        } catch (err) {
+          setBanner("Unable to reach server while saving zero offset.", "error");
+        }
+      });
+    }
+
+    function nudgeOffset(delta) {
+      return applyZeroOffset(currentOffset + delta);
+    }
+
+    function submitManualOffset(event) {
+      event.preventDefault();
+      const input = document.getElementById("offset-input");
+      return applyZeroOffset(input.value);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderReadout(currentOffset);
+      homeToZero();
+    });
+  </script>
+</body>
+</html>
