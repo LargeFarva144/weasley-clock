@@ -20,6 +20,8 @@ SG90_NIGHT_START_HOUR = 18
 SG90_DAY_ANGLE = 0.0
 SG90_NIGHT_ANGLE = 180.0
 SG90_SCHEDULE_POLL_SECONDS = 60.0
+LOCATION_COUNT = 13
+DEFAULT_FACE_SKEW_OFFSET = 10.0
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -38,6 +40,44 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
+
+
+def compute_location_base_angle(
+    location_position: float,
+    face_skew_offset: float = DEFAULT_FACE_SKEW_OFFSET,
+    location_count: int = LOCATION_COUNT,
+) -> float:
+    """Convert a 1-based CCW location index on the dial into a clock-face angle [0, 360)."""
+    raw = (float(location_position) * (360.0 / location_count) + float(face_skew_offset)) % 360.0
+    rounded = round(raw, 2)
+    return 0.0 if rounded >= 360.0 else rounded
+
+
+def compute_hand_target_angle(
+    base_angle: float,
+    zero_offset: float = 0.0,
+    angle_offset: float = 0.0,
+) -> float:
+    """Compute final hand target angle in [0, 360) with zero_offset and overlap offset applied once."""
+    raw = (float(base_angle) + float(zero_offset) + float(angle_offset)) % 360.0
+    rounded = round(raw, 2)
+    return 0.0 if rounded >= 360.0 else rounded
+
+
+def build_location_angles(
+    location_positions: dict,
+    face_skew_offset: float = DEFAULT_FACE_SKEW_OFFSET,
+    location_count: int = LOCATION_COUNT,
+) -> dict:
+    """Return a {location_name: base_angle} mapping for all configured locations."""
+    return {
+        loc_name: compute_location_base_angle(
+            pos,
+            face_skew_offset=face_skew_offset,
+            location_count=location_count,
+        )
+        for loc_name, pos in location_positions.items()
+    }
 
 def get_sg90_target_angle(now: Optional[datetime] = None) -> float:
     """Return 0.0 between 6am and 6pm, and 180.0 between 6pm and 6am."""
@@ -176,7 +216,7 @@ def on_message(client, userdata, msg):
     try:
         manager = userdata["manager"]
         user_to_hand_id = userdata["user_to_hand_id"]
-        location_angles = userdata["location_angles"]
+        location_positions = userdata["location_positions"]
         hands_config = userdata["hands_config"]
 
         topic_parts = msg.topic.split("/")
@@ -191,15 +231,23 @@ def on_message(client, userdata, msg):
 
         logger.info("Received MQTT command for '%s': Location = '%s'", hand_id, location_name)
 
-        if location_name not in location_angles:
+        if location_name not in location_positions:
             logger.warning("Location '%s' not defined in config.", location_name)
             return
 
         hand_info = hands_config[hand_id]
-        base_angle = location_angles[location_name]
+        face_skew_offset = userdata.get("face_skew_offset", DEFAULT_FACE_SKEW_OFFSET)
+        base_angle = compute_location_base_angle(
+            location_positions[location_name],
+            face_skew_offset=face_skew_offset,
+        )
         zero_offset = hand_info.get("zero_offset", 0.0)
         overlap_offset = hand_info.get("angle_offset", 0.0)
-        target_angle = (base_angle + zero_offset + overlap_offset) % 360.0
+        target_angle = compute_hand_target_angle(
+            base_angle,
+            zero_offset=zero_offset,
+            angle_offset=overlap_offset,
+        )
 
         current_angle = manager.get_current_angle(hand_id)
         angular_diff = (
@@ -236,7 +284,8 @@ def build_clock_system():
     mqtt_user = config["mqtt"].get("user")
     mqtt_password = config["mqtt"].get("password")
 
-    location_angles = config.get("locations", {})
+    location_positions = config.get("locations", {})
+    face_skew_offset = float(config.get("face_skew_offset", DEFAULT_FACE_SKEW_OFFSET))
     hands_config = {hand["hand_id"]: hand for hand in config.get("hands", [])}
     user_to_hand_id = {
         hand["ha_user"]: hand["hand_id"]
@@ -277,7 +326,8 @@ def build_clock_system():
     app_context = {
         "manager": manager,
         "user_to_hand_id": user_to_hand_id,
-        "location_angles": location_angles,
+        "location_positions": location_positions,
+        "face_skew_offset": face_skew_offset,
         "hands_config": hands_config,
         "sg90_channel": sg90_channel,
     }

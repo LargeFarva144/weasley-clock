@@ -8,8 +8,12 @@ from flask import abort, Flask, jsonify, render_template, request
 
 from clock_engine.main import (
     CONFIG_PATH,
+    DEFAULT_FACE_SKEW_OFFSET,
     SG90_SERVO_CHANNEL,
     build_clock_system,
+    build_location_angles,
+    compute_hand_target_angle,
+    compute_location_base_angle,
     start_clock_background,
     stop_clock_background,
 )
@@ -136,6 +140,14 @@ def _command_hand_zero(hand_id, zero_offset):
     return target_angle
 
 
+def _get_face_skew_offset(config):
+    """Return the validated clock-face skew offset from config."""
+    return _parse_finite_float(
+        config.get("face_skew_offset", DEFAULT_FACE_SKEW_OFFSET),
+        "face_skew_offset",
+    )
+
+
 def _compute_location_target_angle(hand, base_angle, include_overlap=True):
     """Compute the clock-face target angle for a hand at a configured location."""
     zero_offset = _parse_finite_float(hand.get("zero_offset", 0.0), "zero_offset")
@@ -144,7 +156,11 @@ def _compute_location_target_angle(hand, base_angle, include_overlap=True):
         if include_overlap
         else 0.0
     )
-    return round((base_angle + zero_offset + overlap_offset) % 360.0, 2)
+    return compute_hand_target_angle(
+        base_angle,
+        zero_offset=zero_offset,
+        angle_offset=overlap_offset,
+    )
 
 
 def _get_sg90_channel():
@@ -159,10 +175,13 @@ def index():
     config = _load_config()
     hands = config.get("hands", [])
     locations = config.get("locations", {})
+    face_skew_offset = _get_face_skew_offset(config)
+    location_angles = build_location_angles(locations, face_skew_offset=face_skew_offset)
     return render_template(
         "index.html",
         hands=hands,
         locations=locations,
+        location_angles=location_angles,
         sg90_channel=_get_sg90_channel(),
     )
 
@@ -199,7 +218,15 @@ def get_hands():
 @app.get("/api/locations")
 def get_locations():
     config = _load_config()
-    return jsonify({"ok": True, "locations": config.get("locations", {})})
+    locations = config.get("locations", {})
+    face_skew_offset = _get_face_skew_offset(config)
+    location_angles = build_location_angles(locations, face_skew_offset=face_skew_offset)
+    return jsonify({
+        "ok": True,
+        "locations": locations,
+        "location_angles": location_angles,
+        "face_skew_offset": face_skew_offset,
+    })
 
 
 @app.post("/api/debug/location")
@@ -225,9 +252,15 @@ def move_hand_to_location():
         return jsonify({"ok": False, "error": f"Unknown location '{location}'"}), 404
 
     try:
-        base_angle = _parse_finite_float(locations[location], "location angle")
+        location_position = _parse_finite_float(locations[location], "location position")
+        face_skew_offset = _get_face_skew_offset(config)
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
+
+    base_angle = compute_location_base_angle(
+        location_position,
+        face_skew_offset=face_skew_offset,
+    )
 
     target_selector = str(raw_hand_id).strip()
     planned_moves = []
@@ -281,6 +314,7 @@ def move_hand_to_location():
     return jsonify({
         "ok": True,
         "location": location,
+        "position": location_position,
         "base_angle": base_angle,
         "include_overlap": include_overlap,
         "moved": moved,
