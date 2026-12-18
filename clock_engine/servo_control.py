@@ -51,7 +51,6 @@ class DutyCycleFeedback:
 
 class ClockHandController:
     """Combines PCA9685 continuous servo output with 910Hz PWM feedback to drive
-
     a clock hand to a target angle (0 - 360 degrees).
     """
 
@@ -63,8 +62,8 @@ class ClockHandController:
         positive_increases_angle: bool = True,
         kp: float = 0.0,
         kd: float = 0.0,
-        min_throttle: float = 0.052, #.052 mechanical limit
-        max_throttle: float = 0.052,  #.06
+        min_throttle: float = 0.052,
+        max_throttle: float = 0.06,
         invert_direction: bool = True,
     ):
         self.channel = servo_channel
@@ -115,24 +114,30 @@ class ClockHandController:
     def motor_position_control(
         self,
         target_angle_degrees: float,
-        tolerance_degrees: float = 3.0,
-        timeout_sec: float = 5.0,
+        tolerance_degrees: float = 1.0,
+        timeout_sec: float = 10.0,
         creep_zone_deg: float = 6.0,
-        creep_min_throttle: float = 0.052,
+        pulse_duration_sec: float = 0.020,
+        max_pulse_duration_sec: float = 0.040,
+        pulse_boost_step_sec: float = 0.004,
+        stall_min_move_deg: float = 0.35,
+        settle_sec:float  = 0.060,
         settle_samples: int = 3,
     ):
         """
-        Drives the hand to the desired clock-face angular position with
-        near-target speed tapering and derivative damping to reduce overshoot.
+        Drives the hand to the target angle using proportional drive for larger
+        errors and pulse-and-pause bursts near the setpoint, automatically
+        increasing pulse duration if a hand stalls against static friction.
         """
         target_hand_angle = target_angle_degrees % 360.0
         target_servo_angle = self.hand_to_servo_angle(target_hand_angle)
         t_start = time.time()
-        loop_dt = 0.025  # 25 ms (40 Hz) for smoother damping and settle checks
 
-        kd = getattr(self, "kd", 0.0)
-        prev_error = None
         settled_count = 0
+        stall_count = 0 
+
+        prev_angle = None
+        prev_direction = None
 
         logger.debug(
             "Moving servo on channel %i to hand angle %.1f° (servo target %.1f°)...",
@@ -154,46 +159,61 @@ class ClockHandController:
 
                 if abs_err <= tolerance_degrees:
                     settled_count += 1
+                    stall_count = 0
                     self.servo.throttle = 0.0
                     if settled_count >= settle_samples:
-                        logger.debug("Target reached and settled (error=%.2f°).", error)
+                        logger.debug("Channel %i: Target reached and settled (error=%.2f°).", self.channel, error)
                         break
-                    time.sleep(loop_dt)
+                    time.sleep(settle_sec)
                     continue
                 else:
                     settled_count = 0
 
                 if (time.time() - t_start) > timeout_sec:
-                    logger.debug("Timeout reached (final error=%.2f°).", error)
+                    logger.debug("Channel %i: Timeout reached (final error=%.2f°).",self.channel, error)
                     break
 
-                # Positive d_error means error is growing; negative means approaching target
-                d_error = 0.0 if prev_error is None else (error - prev_error)
-                prev_error = error
-
-                # PD magnitude with damping when closing in on target
-                raw_speed = (abs_err * self.kp) + (kd * d_error)
-                raw_speed = max(0.0, raw_speed)
-
-                if abs_err > creep_zone_deg:
-                    floor = self.min_throttle
-                else:
-                    # Smoothly taper minimum drive near the target to prevent limit-cycle bounce
-                    ratio = abs_err / max(creep_zone_deg, 1e-6)
-                    floor = creep_min_throttle + ratio * (self.min_throttle - creep_min_throttle)
-
-                speed = max(floor, min(self.max_throttle, raw_speed))
-
-                # Deadband near zero so tiny residual error doesn't buzz/hunt
-                if abs_err <= (tolerance_degrees * 0.5) and raw_speed < floor:
-                    speed = 0.0
-
-                if error < 0:
-                    speed = -speed
+                direction = -1.0 if error < 0 else 1.0
                 if not self.positive_increases_angle:
-                    speed = -speed
+                    direction = -direction
 
-                self.servo.throttle = speed
-                time.sleep(loop_dt)
+                if prev_direction is not None and direction != prev_direction:
+                    stall_count = 0
+                prev_direction = direction
+    
+                if abs_err > creep_zone_deg:
+                    speed = self.max_throttle
+                    self.servo.throttle = direction * speed
+                    prev_angle = current_servo_angle
+                    time.sleep(0.030)
+                else:
+                    if prev_angle is not None:
+                        moved_deg = abs(self._get_shortest_path_error(current_servo_angle, prev_angle))
+                        if moved_deg < stall_min_move_deg:
+                            stall_count += 1
+                        else:
+                            stall_count = 0
+
+                    scale = max(0.35, min(1.0, abs_err / max(creep_zone_deg, 1e-6)))
+                    base_pulse = pulse_duration_sec * scale
+                    boosted_pulse = base_pulse + (stall_count * pulse_boost_step_sec)
+                    active_pulse = min(max_pulse_duration_sec, max(pulse_duration_sec * 0.5, boosted_pulse))
+
+                    logger.debug(
+                        "Creep pulse ch=%i err=%.2f moved=%.2f stall=%i pulse=%.4fs",
+                        self.channel,
+                        error,
+                        0.0 if prev_angle is None else abs(
+                            self._get_shortest_path_error(current_servo_angle, prev_angle)
+                        ),
+                        stall_count,
+                        active_pulse,
+                    )
+
+                    self.servo.throttle = direction * self.min_throttle
+                    time.sleep(active_pulse)
+                    self.servo.throttle = 0.0
+                    prev_angle = current_servo_angle
+                    time.sleep(settle_sec) 
         finally:
             self.servo.throttle = 0.0
