@@ -83,7 +83,7 @@
       <div class="feedback-banner" id="debug-position-feedback" role="status" hidden></div>
 
       <div class="location-grid" id="debug-location-grid">
-        {% for loc_key, loc_angle in locations.items() %}
+        {% for loc_key, _loc_pos in locations.items() %}
         <button
           class="btn btn-location"
           type="button"
@@ -91,7 +91,7 @@
           onclick="sendToLocation('{{ loc_key }}')"
         >
           <span class="location-name">{{ loc_key.replace('_', ' ')|title }}</span>
-          <span class="location-angle">{{ "%.1f°"|format(loc_angle|float) }}</span>
+          <span class="location-angle">{{ "%.1f°"|format(location_angles[loc_key]) }}</span>
         </button>
         {% endfor %}
       </div>

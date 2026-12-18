@@ -5,20 +5,21 @@
         "user": "weasley_clock",
         "password": "alohamora"
     },
+    "face_skew_offset": 25.0,
     "locations": {
-        "dentist": 355.0,
-        "home": 22.7,
-        "school": 50.4,
-        "garden": 78.1,
-        "work": 105.8,
-        "forest": 133.5,
-        "holidays": 161.2,
-        "bed": 188.9,
-        "tailor": 216.6,
-        "mortal_peril": 244.3,
-        "quidditch": 272.0,
-        "lost": 299.7,
-        "prison": 327.4
+        "dentist": 0,
+        "home": 1,
+        "school": 2,
+        "garden": 3,
+        "work": 4,
+        "forest": 5,
+        "holidays": 6,
+        "bed": 7,
+        "tailor": 8,
+        "mortal_peril": 9,
+        "quidditch": 10,
+        "lost": 11,
+        "prison": 12
     },
     "hands": [
         {
@@ -26,7 +27,7 @@
             "ha_user": "cami",
             "servo_channel": 0,
             "feedback_gpio": 4,
-            "zero_offset": 194.0,
+            "zero_offset": 196.0,
             "angle_offset": 2.3,
             "name": "Camille"
         },
@@ -35,7 +36,7 @@
             "ha_user": "hannah",
             "servo_channel": 1,
             "feedback_gpio": 17,
-            "zero_offset": 161.0,
+            "zero_offset": 159.0,
             "angle_offset": 6.9,
             "name": "Hannah"
         },
@@ -53,7 +54,7 @@
             "ha_user": "ethan",
             "servo_channel": 3,
             "feedback_gpio": 27,
-            "zero_offset": 333.0,
+            "zero_offset": 334.0,
             "angle_offset": 16.1,
             "name": "Ethan"
         },
@@ -71,7 +72,7 @@
             "ha_user": "anne",
             "servo_channel": 5,
             "feedback_gpio": 23,
-            "zero_offset": 158.0,
+            "zero_offset": 155.0,
             "angle_offset": 25.3,
             "name": "Anne"
         }
