@@ -6,19 +6,19 @@
         "password": "alohamora"
     },
     "locations": {
-        "dentist": 0.0,
-        "home": 27.7,
-        "school": 55.4,
-        "garden": 83.1,
-        "work": 110.8,
-        "forest": 138.5,
-        "holidays": 166.2,
-        "bed": 193.9,
-        "tailor": 221.6,
-        "mortal_peril": 249.3,
-        "quidditch": 277.0,
-        "lost": 304.7,
-        "prison": 332.4
+        "dentist": 355.0,
+        "home": 22.7,
+        "school": 50.4,
+        "garden": 78.1,
+        "work": 105.8,
+        "forest": 133.5,
+        "holidays": 161.2,
+        "bed": 188.9,
+        "tailor": 216.6,
+        "mortal_peril": 244.3,
+        "quidditch": 272.0,
+        "lost": 299.7,
+        "prison": 327.4
     },
     "hands": [
         {
@@ -62,8 +62,8 @@
             "ha_user": "nick",
             "servo_channel": 4,
             "feedback_gpio": 22,
-            "zero_offset": 176.0,
-            "angle_offset": 20.7,
+            "zero_offset": 174.0,
+            "angle_offset": 0.0,
             "name": "Nick"
         },
         {
