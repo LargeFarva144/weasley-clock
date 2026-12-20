@@ -1,0 +1,80 @@
+{
+    "mqtt": {
+        "broker": "127.0.0.1",
+        "port": 1883,
+        "user": "REPLACE_ME",
+        "password": "REPLACE_ME"
+    },
+    "face_skew_offset": 28.0,
+    "locations": {
+        "dentist": 0,
+        "home": 1,
+        "school": 2,
+        "garden": 3,
+        "work": 4,
+        "forest": 5,
+        "holidays": 6,
+        "bed": 7,
+        "tailor": 8,
+        "mortal_peril": 9,
+        "quidditch": 10,
+        "lost": 11,
+        "prison": 12
+    },
+    "hands": [
+        {
+            "hand_id": "hand_0",
+            "ha_user": "user_0",
+            "servo_channel": 0,
+            "feedback_gpio": 4,
+            "zero_offset": 196.0,
+            "angle_offset": 5.5,
+            "name": "User 0"
+        },
+        {
+            "hand_id": "hand_1",
+            "ha_user": "user_1",
+            "servo_channel": 1,
+            "feedback_gpio": 17,
+            "zero_offset": 159.0,
+            "angle_offset": -5.5,
+            "name": "User 1"
+        },
+        {
+            "hand_id": "hand_2",
+            "ha_user": "user_2",
+            "servo_channel": 2,
+            "feedback_gpio": 18,
+            "zero_offset": 334.0,
+            "angle_offset": 9.0,
+            "name": "User 2"
+        },
+        {
+            "hand_id": "hand_3",
+            "ha_user": "user_3",
+            "servo_channel": 3,
+            "feedback_gpio": 27,
+            "zero_offset": 334.0,
+            "angle_offset": -9.0,
+            "name": "User 3"
+        },
+        {
+            "hand_id": "hand_4",
+            "ha_user": "user_4",
+            "servo_channel": 4,
+            "feedback_gpio": 22,
+            "zero_offset": 174.0,
+            "angle_offset": -1.75,
+            "name": "User 4"
+        },
+        {
+            "hand_id": "hand_5",
+            "ha_user": "user_5",
+            "servo_channel": 5,
+            "feedback_gpio": 23,
+            "zero_offset": 155.0,
+            "angle_offset": 1.75,
+            "name": "User 5"
+        }
+    ]
+}
