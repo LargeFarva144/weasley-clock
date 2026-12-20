@@ -11,3 +11,4 @@ __pycache__/
 
 # Environment / Secret files
 .env
+config.json

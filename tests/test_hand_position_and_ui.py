@@ -164,7 +164,13 @@ class TestUIDebugPositions(unittest.TestCase):
         skew = float(self.config.get("face_skew_offset", 10.0))
         expected_angles = build_location_angles(self.config["locations"], face_skew_offset=skew)
 
-        page_resp = self.client.get("/")
+        index_resp = self.client.get("/")
+        self.assertEqual(index_resp.status_code, 200)
+        index_html = index_resp.get_data(as_text=True)
+        self.assertIn("Debug Tools", index_html)
+        self.assertNotIn("Clock Face Position Debugger", index_html)
+
+        page_resp = self.client.get("/debug")
         self.assertEqual(page_resp.status_code, 200)
         html = page_resp.get_data(as_text=True)
         self.assertIn("Clock Face Position Debugger", html)

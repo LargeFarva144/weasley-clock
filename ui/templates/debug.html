@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weasley Clock — Debug Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <a class="back-link" href="{{ url_for('index') }}">&larr; Back to Clock Hands</a>
+
+    <header class="hero-header">
+      <p class="hero-eyebrow">Ministry of Magic · Domestic Horology</p>
+      <h1 class="hero-title">Debug Tools</h1>
+      <p class="hero-subtitle">Test clock face positions, raw hand angles, and auxiliary servo channels.</p>
+      <div class="celestial-divider" aria-hidden="true">&#10022;</div>
+    </header>
+
+    <section class="panel" aria-labelledby="position-debug-heading">
+      <h2 class="section-heading" id="position-debug-heading">Clock Face Position Debugger</h2>
+      <p class="section-caption">
+        Send any individual hand—or all hands together—to a configured clock face position.
+      </p>
+
+      <div class="debug-controls">
+        <div class="debug-field">
+          <label class="nudge-group-label" for="debug-hand-select">Target Hand(s)</label>
+          <select class="select-input" id="debug-hand-select">
+            <option value="all">All Hands (Together)</option>
+            {% for hand in hands %}
+            <option value="{{ hand.hand_id }}">{{ hand.name }} ({{ hand.hand_id }} · CH {{ hand.servo_channel }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <label class="checkbox-row" for="debug-include-overlap">
+          <input id="debug-include-overlap" type="checkbox" checked>
+          <span>Include per-hand overlap offset (<code>angle_offset</code>)</span>
+        </label>
+      </div>
+
+      <div class="feedback-banner" id="debug-position-feedback" role="status" hidden></div>
+
+      <div class="location-grid" id="debug-location-grid">
+        {% for loc_key, _loc_pos in locations.items() %}
+        <button
+          class="btn btn-location"
+          type="button"
+          data-location="{{ loc_key }}"
+          onclick="sendToLocation('{{ loc_key }}')"
+        >
+          <span class="location-name">{{ loc_key.replace('_', ' ')|title }}</span>
+          <span class="location-angle">{{ "%.1f°"|format(location_angles[loc_key]) }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="test-bench-heading">
+      <h2 class="section-heading" id="test-bench-heading">Hand 0 Test Bench</h2>
+      <p class="section-caption">Quick raw-angle commands for testing physical sweep and feedback.</p>
+
+      <div class="status-bar">
+        <span class="status-label">Last Hand Move</span>
+        <strong class="status-value" id="hand-status">None</strong>
+      </div>
+
+      <div class="feedback-banner" id="test-feedback" role="status" hidden></div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" type="button" onclick="setHandZeroAngle(0)">
+          Hand 0 to 0°
+        </button>
+        <button class="btn" type="button" id="toggle-hand-zero-btn" onclick="toggleHandZero()">
+          Toggle Hand 0 (90° / 270°)
+        </button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="sg90-bench-heading">
+      <h2 class="section-heading" id="sg90-bench-heading">SG90 Servo Test (Channel {{ sg90_channel }})</h2>
+      <p class="section-caption">Test utility for the TowerPro SG90 9g micro servo on HAT channel {{ sg90_channel }}.</p>
+
+      <div class="status-bar">
+        <span class="status-label">CH {{ sg90_channel }} Position</span>
+        <strong class="status-value" id="sg90-status">None</strong>
+      </div>
+
+      <div class="feedback-banner" id="sg90-feedback" role="status" hidden></div>
+
+      <button class="btn" type="button" id="toggle-sg90-btn" onclick="toggleSg90Servo()">
+        Toggle SG90 CH {{ sg90_channel }} (0° / 180°)
+      </button>
+    </section>
+  </main>
+
+  <script>
+    const SG90_CHANNEL = {{ sg90_channel | tojson }};
+    let handZeroAngle = null;
+    let sg90Angle = null;
+
+    function showBannerMessage(elementId, message, isError = false) {
+      const banner = document.getElementById(elementId);
+      banner.textContent = message;
+      banner.className = `feedback-banner ${isError ? "is-error" : "is-success"}`;
+      banner.hidden = false;
+    }
+
+    function showTestFeedback(message, isError = false) {
+      showBannerMessage("test-feedback", message, isError);
+    }
+
+    function updateToggleLabel() {
+      const btn = document.getElementById("toggle-hand-zero-btn");
+      if (handZeroAngle === 270) {
+        btn.textContent = "Toggle Hand 0 (Move to 90°)";
+      } else if (handZeroAngle === 90) {
+        btn.textContent = "Toggle Hand 0 (Move to 270°)";
+      } else {
+        btn.textContent = "Toggle Hand 0 (90° / 270°)";
+      }
+    }
+
+    function updateSg90ToggleLabel() {
+      const btn = document.getElementById("toggle-sg90-btn");
+      if (sg90Angle === 0) {
+        btn.textContent = `Toggle SG90 CH ${SG90_CHANNEL} (Move to 180°)`;
+      } else if (sg90Angle === 180) {
+        btn.textContent = `Toggle SG90 CH ${SG90_CHANNEL} (Move to 0°)`;
+      } else {
+        btn.textContent = `Toggle SG90 CH ${SG90_CHANNEL} (0° / 180°)`;
+      }
+    }
+
+    async function refreshStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+
+      if (data.last_hand_id !== null && data.last_hand_id !== undefined) {
+        const handLabel = data.last_hand_id === "all" ? "All hands" : `Hand ${data.last_hand_id}`;
+        document.getElementById("hand-status").textContent =
+          `${handLabel} to ${data.last_target_angle}°`;
+        if (String(data.last_hand_id) === "hand_0") {
+          handZeroAngle = Number(data.last_target_angle);
+        }
+      } else {
+        document.getElementById("hand-status").textContent = "None";
+      }
+
+      if (data.sg90_angle !== null && data.sg90_angle !== undefined) {
+        sg90Angle = Number(data.sg90_angle);
+        document.getElementById("sg90-status").textContent = `${sg90Angle}°`;
+      } else {
+        sg90Angle = null;
+        document.getElementById("sg90-status").textContent = "None";
+      }
+
+      updateToggleLabel();
+      updateSg90ToggleLabel();
+    }
+
+    async function sendToLocation(locationKey) {
+      const selectEl = document.getElementById("debug-hand-select");
+      const overlapEl = document.getElementById("debug-include-overlap");
+      const handId = selectEl.value;
+      const includeOverlap = overlapEl.checked;
+
+      try {
+        const res = await fetch("/api/debug/location", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            hand_id: handId,
+            location: locationKey,
+            include_overlap: includeOverlap
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showBannerMessage("debug-position-feedback", data.error || "Failed to command position", true);
+          return;
+        }
+
+        document.querySelectorAll("#debug-location-grid .btn-location").forEach((btn) => {
+          btn.classList.toggle("is-active", btn.dataset.location === locationKey);
+        });
+
+        const prettyLoc = locationKey.replace(/_/g, " ");
+        if (handId === "all") {
+          showBannerMessage(
+            "debug-position-feedback",
+            `Commanded all ${data.moved.length} hands to ${prettyLoc} (base ${Number(data.base_angle).toFixed(1)}°).`
+          );
+        } else {
+          const moved = data.moved[0];
+          showBannerMessage(
+            "debug-position-feedback",
+            `Commanded ${moved.name} (${moved.hand_id}) to ${prettyLoc} (${Number(moved.target_angle).toFixed(2)}°).`
+          );
+        }
+        await refreshStatus();
+      } catch (err) {
+        showBannerMessage("debug-position-feedback", "Unable to reach server while commanding location.", true);
+      }
+    }
+
+    async function setHandZeroAngle(targetAngle) {
+      const res = await fetch("/api/hand", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hand_id: "hand_0",
+          target_angle: targetAngle,
+          override_pending: true
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showTestFeedback(data.error || "Failed to move hand", true);
+        return;
+      }
+      handZeroAngle = targetAngle;
+      showTestFeedback(`Commanded hand_0 to ${targetAngle}°.`);
+      await refreshStatus();
+    }
+
+    async function toggleHandZero() {
+      const nextAngle = handZeroAngle === 90 ? 270 : 90;
+      await setHandZeroAngle(nextAngle);
+    }
+
+    async function toggleSg90Servo() {
+      const nextAngle = sg90Angle === 0 ? 180 : 0;
+      const res = await fetch(`/api/servos/${SG90_CHANNEL}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ angle: nextAngle })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showBannerMessage("sg90-feedback", data.error || "Failed to move SG90 servo", true);
+        return;
+      }
+      sg90Angle = Number(data.angle);
+      showBannerMessage("sg90-feedback", `Commanded SG90 CH ${SG90_CHANNEL} to ${sg90Angle}°.`);
+      await refreshStatus();
+    }
+
+    refreshStatus();
+  </script>
+</body>
+</html>

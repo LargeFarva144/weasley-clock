@@ -174,11 +174,18 @@ def _get_sg90_channel():
 def index():
     config = _load_config()
     hands = config.get("hands", [])
+    return render_template("index.html", hands=hands)
+
+
+@app.get("/debug")
+def debug_tools():
+    config = _load_config()
+    hands = config.get("hands", [])
     locations = config.get("locations", {})
     face_skew_offset = _get_face_skew_offset(config)
     location_angles = build_location_angles(locations, face_skew_offset=face_skew_offset)
     return render_template(
-        "index.html",
+        "debug.html",
         hands=hands,
         locations=locations,
         location_angles=location_angles,
