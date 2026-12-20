@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join this Clock — Weasley Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero-header">
+      <p class="hero-eyebrow">Ministry of Magic · Domestic Horology</p>
+      <h1 class="hero-title">Join this Clock</h1>
+      <p class="hero-subtitle">Follow these steps on your phone to connect your location to the Weasley Clock.</p>
+      <div class="celestial-divider" aria-hidden="true">&#10022;</div>
+    </header>
+
+    <section class="panel" aria-labelledby="steps-heading">
+      <h2 class="section-heading" id="steps-heading">Setup Steps</h2>
+      <p class="section-caption">Complete each step in order to register your device.</p>
+
+      <ol class="join-steps">
+        <li class="hand-card">
+          <div class="hand-card-header">
+            <h3 class="hand-name">1. Download the Home Assistant App</h3>
+          </div>
+          <p>Install the official <strong>Home Assistant</strong> app from the Apple App Store (iOS) or Google Play Store (Android).</p>
+        </li>
+
+        <li class="hand-card">
+          <div class="hand-card-header">
+            <h3 class="hand-name">2. Sign Up or Sign In</h3>
+          </div>
+          <p>Open the app and sign up for a new account, or sign in with your existing credentials.</p>
+        </li>
+
+        <li class="hand-card">
+          <div class="hand-card-header">
+            <h3 class="hand-name">3. Enter the Server URL</h3>
+          </div>
+          <p>When prompted for your Home Assistant server address, enter:</p>
+          <p><code>https://server.weasleyclock.link</code></p>
+        </li>
+
+        <li class="hand-card">
+          <div class="hand-card-header">
+            <h3 class="hand-name">4. Enable Precise Location at All Times</h3>
+          </div>
+          <p>Grant the Home Assistant app permission to access your <strong>precise location at all times</strong> (Always Allow + Precise Location) so your clock hand updates automatically.</p>
+        </li>
+      </ol>
+    </section>
+
+    <div class="btn-row">
+      <a class="btn btn-secondary" href="{{ url_for('index') }}">Back to Clock Hands</a>
+    </div>
+  </main>
+</body>
+</html>

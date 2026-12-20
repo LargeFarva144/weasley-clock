@@ -177,6 +177,11 @@ def index():
     return render_template("index.html", hands=hands)
 
 
+@app.get("/join")
+def join_clock():
+    return render_template("join.html")
+
+
 @app.get("/debug")
 def debug_tools():
     config = _load_config()
