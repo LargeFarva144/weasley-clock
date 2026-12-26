@@ -11,14 +11,49 @@
 </head>
 <body>
   <main class="page-shell">
-    <a class="back-link" href="{{ url_for('index') }}">&larr; Back to Clock Hands</a>
+    <a class="back-link" href="{{ url_for('index') }}">&larr; Back</a>
 
     <header class="hero-header">
       <p class="hero-eyebrow">Ministry of Magic · Domestic Horology</p>
-      <h1 class="hero-title">Debug Tools</h1>
-      <p class="hero-subtitle">Test clock face positions, raw hand angles, and auxiliary servo channels.</p>
+      <h1 class="hero-title">Clock Settings</h1>
+      {# <p class="hero-subtitle">Test clock face positions, raw hand angles, and auxiliary servo channels.</p> #}
       <div class="celestial-divider" aria-hidden="true">&#10022;</div>
     </header>
+
+    <section class="panel" aria-labelledby="hands-heading">
+      <h2 class="section-heading" id="hands-heading">Clock Hands</h2>
+      {# <p class="section-caption">Opening a hand moves it to 0° (with its current offset) so you can align it straight up.</p> #}
+
+      <div class="hands-grid">
+        {% for hand in hands %}
+        <article class="hand-card">
+          <div class="hand-card-header">
+            <h3 class="hand-name">{{ hand.name }}</h3>
+            <span class="hand-badge">{{ hand.hand_id }}</span>
+          </div>
+
+          <dl class="hand-meta">
+            <div class="hand-meta-item">
+              <dt>Channel</dt>
+              <dd>CH {{ hand.servo_channel }}</dd>
+            </div>
+            <div class="hand-meta-item">
+              <dt>Zero Offset</dt>
+              <dd class="offset-value">{{ "%+.2f°"|format(hand.get("zero_offset", 0.0)|float) }}</dd>
+            </div>
+            <div class="hand-meta-item">
+              <dt>Overlap Offset</dt>
+              <dd>{{ "%+.1f°"|format(hand.get("angle_offset", 0.0)|float) }}</dd>
+            </div>
+          </dl>
+
+          <a class="btn btn-primary" href="{{ url_for('hand_settings', hand_id=hand.hand_id) }}">
+            Hand Settings
+          </a>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
 
     <section class="panel" aria-labelledby="position-debug-heading">
       <h2 class="section-heading" id="position-debug-heading">Clock Face Position Debugger</h2>
@@ -60,7 +95,7 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="test-bench-heading">
+    {# <section class="panel" aria-labelledby="test-bench-heading">
       <h2 class="section-heading" id="test-bench-heading">Hand 0 Test Bench</h2>
       <p class="section-caption">Quick raw-angle commands for testing physical sweep and feedback.</p>
 
@@ -79,7 +114,7 @@
           Toggle Hand 0 (90° / 270°)
         </button>
       </div>
-    </section>
+    </section> #}
 
     <section class="panel" aria-labelledby="sg90-bench-heading">
       <h2 class="section-heading" id="sg90-bench-heading">SG90 Servo Test (Channel {{ sg90_channel }})</h2>

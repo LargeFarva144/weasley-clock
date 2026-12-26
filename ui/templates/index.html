@@ -10,57 +10,27 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <main class="page-shell">
-    <header class="hero-header">
+  <main class="page-shell landing-shell">
+    <header class="hero-header landing-hero">
       <p class="hero-eyebrow">Ministry of Magic · Domestic Horology</p>
-      <h1 class="hero-title">The Weasley Clock</h1>
-      <p class="hero-subtitle">Select a clock hand to align its 12 o'clock zero offset or test servo movement.</p>
+      <h1 class="hero-title">Anne's Weasley Clock</h1>
+      <p class="hero-subtitle">Choose a charm to step into the clockwork.</p>
       <div class="celestial-divider" aria-hidden="true">&#10022;</div>
     </header>
 
-    <section class="panel" aria-labelledby="hands-heading">
-      <h2 class="section-heading" id="hands-heading">Clock Hands</h2>
-      <p class="section-caption">Opening a hand moves it to 0° (with its current offset) so you can align it straight up.</p>
+    <section class="landing-actions" aria-label="Clock actions">
+      <a class="portal-btn portal-btn--primary" href="{{ url_for('join_clock') }}">
+        <span class="portal-btn-emblem" aria-hidden="true">&#10022;</span>
+        <span class="portal-btn-label">Porto</span>
+        <span class="portal-btn-subtitle">Join this clock</span>
+      </a>
 
-      <div class="hands-grid">
-        {% for hand in hands %}
-        <article class="hand-card">
-          <div class="hand-card-header">
-            <h3 class="hand-name">{{ hand.name }}</h3>
-            <span class="hand-badge">{{ hand.hand_id }}</span>
-          </div>
-
-          <dl class="hand-meta">
-            <div class="hand-meta-item">
-              <dt>Tracker</dt>
-              <dd>{{ hand.ha_user or "—" }}</dd>
-            </div>
-            <div class="hand-meta-item">
-              <dt>Channel</dt>
-              <dd>CH {{ hand.servo_channel }}</dd>
-            </div>
-            <div class="hand-meta-item">
-              <dt>Zero Offset</dt>
-              <dd class="offset-value">{{ "%+.2f°"|format(hand.get("zero_offset", 0.0)|float) }}</dd>
-            </div>
-            <div class="hand-meta-item">
-              <dt>Overlap Offset</dt>
-              <dd>{{ "%+.1f°"|format(hand.get("angle_offset", 0.0)|float) }}</dd>
-            </div>
-          </dl>
-
-          <a class="btn btn-primary" href="{{ url_for('hand_settings', hand_id=hand.hand_id) }}">
-            Hand Settings
-          </a>
-        </article>
-        {% endfor %}
-      </div>
+      <a class="portal-btn portal-btn--secondary" href="{{ url_for('debug_tools') }}">
+        <span class="portal-btn-emblem" aria-hidden="true">&#9881;</span>
+        <span class="portal-btn-label">Reparo</span>
+        <span class="portal-btn-subtitle">Clock settings and tools</span>
+      </a>
     </section>
-
-    <div class="btn-row">
-      <a class="btn btn-primary" href="{{ url_for('join_clock') }}">Join this Clock</a>
-      <a class="btn btn-secondary" href="{{ url_for('debug_tools') }}">Debug Tools</a>
-    </div>
   </main>
 </body>
 </html>

@@ -182,7 +182,7 @@ def join_clock():
     return render_template("join.html")
 
 
-@app.get("/debug")
+@app.get("/settings")
 def debug_tools():
     config = _load_config()
     hands = config.get("hands", [])
